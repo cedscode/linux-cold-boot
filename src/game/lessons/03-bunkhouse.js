@@ -1,0 +1,67 @@
+import { card } from "./card.js";
+
+const U = ["USER", "whose account"], CHAGE = ["sudo chage", "change age: how long things are good for"], MOD = ["sudo usermod", "modify a user"];
+const zoe = k => k.user("zoe", { gecos: "Zoe" });
+
+export default {
+  c1: {
+    cards: [
+      card("useradd", "useradd", "Creates a user account.", [["sudo useradd", "add a user"], ["-m", "make a home folder"], ["-s SHELL", "what runs after the login, usually /bin/bash"], ["NAME", "the name for the login, in small letters"]], [["sudo useradd -m -s /bin/bash zoe", "User number, home folder and shell are all in this one line.", { then: "getent passwd zoe" }]], { care: "There is no password yet, so nobody can log in. That is the next command: `passwd`.", find: "create new user account add person" }),
+      card("passwd", "passwd", "Sets a password.", [["sudo passwd", "change a password"], ["USER", "whose. Without a name, your own"]], [["sudo passwd zoe", "It asks twice, so that a typo does not lock anybody out.", { feed: ["Glacier#42ice", "Glacier#42ice"] }]], { setup: zoe, care: "While you type, you see nothing, not even stars. That is normal.", find: "password set change login secret" }),
+      card("id", "id", "Shows the numbers and the groups of a user.", [["id", "who is that, for the system?"], ["USER", "a name. Without one, you"]], [["id mags", "uid is the user, gid the main group, then all groups."]], { find: "who am i user number uid gid groups who member" }),
+      card("usermod-c", "usermod -c", "Changes the comment of an account, usually the full name.", [MOD, ["-c 'TEXT'", "comment: the new text"], U], [["sudo usermod -c 'Boz - generator' boz", "The fifth field is the comment.", { then: "getent passwd boz" }]], { find: "comment full name title description gecos" }),
+      card("usermod-s", "usermod -s", "Changes the login shell of a user.", [MOD, ["-s SHELL", "/bin/bash to work, /sbin/nologin to keep somebody out"], U], [["sudo usermod -s /bin/sh mags", "The last field is the shell.", { then: "getent passwd mags" }]], { care: "With /sbin/nologin nobody can log in as this user, not even with an SSH key.", find: "shell nologin bash block login change" }),
+      card("su", "su -", "Becomes another user, with a complete login.", [["sudo su", "switch user. With sudo you do not need their password"], ["-", "a full login: their home folder, their settings"], ["USER", "who you want to be"]], [["sudo su - mags", "The prompt changes, and you are in the home folder of mags.", { then: ["pwd", "exit"] }]], { care: "Without the `-` you keep your own folder and your own settings.", find: "switch become other user login as" }),
+      card("exit", "exit", "Leaves the shell you are in.", [["exit", "go back to where you were before"]], [["exit", "You are yourself again.", { first: "sudo su - mags", then: "whoami" }]], { care: "Ctrl+D does the same. In your first shell, it logs you out.", find: "leave quit logout back end close" })
+    ],
+    steps: ["useradd", "passwd", "id", "usermod-c usermod-s", "su", "exit"]
+  },
+  c2: {
+    cards: [
+      card("groupadd", "groupadd", "Creates a group.", [["sudo groupadd", "add a group"], ["GROUP", "its name"]], [["sudo groupadd cooks", "A name, a number, and no members yet.", { then: "getent group cooks" }]], { find: "create new group add team" }),
+      card("usermod-aG", "usermod -aG", "Puts a user into a group. All other groups stay.", [MOD, ["-a", "append: add to the list"], ["G", "groups: this one", 1], ["GROUP", "the group to join"], ["USER", "who"]], [["sudo usermod -aG lab mags", "crew is still there, lab is new.", { look: "id mags" }]], { care: "Never `-G` without the `a`: that throws the person out of every other group. It counts from their next login on.", find: "add user to group join member membership" }),
+      card("groups", "groups", "Shows the groups of a user.", [["groups", "which groups"], ["USER", "a name. Without one, you"]], [["groups ines", "The first one is the main group."]], { find: "group list member of" }),
+      card("gpasswd-d", "gpasswd -d", "Takes a user out of one group.", [["sudo gpasswd", "manage a group"], ["-d USER", "delete this member"], ["GROUP", "from this group"]], [["sudo gpasswd -d yun crew", "Only this one group. The rest stays.", { then: "groups yun" }]], { care: "First the user, then the group. With `usermod -aG` it is the other way round.", find: "remove user from group kick delete member" }),
+      card("getent", "getent", "Looks something up in the lists of the system.", [["getent", "get an entry"], ["group", "which list: group, passwd for users, or hosts"], ["NAME", "what you are looking for"]], [["getent passwd boz", "Name, password mark, user number, group number, comment, home, shell."]], { care: "It also finds users from a central server. Those are not in /etc/passwd.", find: "lookup look up database who is in group members passwd" })
+    ],
+    steps: ["groupadd", "usermod-aG", "groups", "gpasswd-d", "getent"]
+  },
+  c3: {
+    cards: [
+      card("sudo-list", "sudo -l", "Shows what you may do with sudo.", [["sudo", "what about sudo?"], ["-l", "list my rights"]], [["sudo -l", "The lines at the bottom count. `(ALL) ALL` means: everything, as anybody."]], { find: "what may i do rights allowed permissions list" }),
+      card("sudoers-rule", "visudo -f", "Writes a sudo rule, and checks it before it is saved.", [["zoe", "who may do it"], ["ALL=", "on every machine"], ["(root)", "as this user"], ["/usr/bin/systemctl restart httpd", "exactly this command, with its full path"]], [["sudo visudo -f /etc/sudoers.d/ines", "ines may do one thing as root now, and nothing else.", { feed: { edit: "ines ALL=(root) /usr/bin/dnf upgrade\n", say: "i  ines ALL=(root) /usr/bin/dnf upgrade  Escape  :wq  Enter" }, then: "sudo -l -U ines" }], ["sudo visudo -f /etc/sudoers.d/boz", "With `NOPASSWD:` in front of the command, sudo does not ask for a password. Only for this one command, please.", { feed: { edit: "boz ALL=(root) NOPASSWD: /usr/bin/systemctl restart crond\n", say: "i  boz ALL=(root) NOPASSWD: /usr/bin/systemctl restart crond  Escape  :wq  Enter" }, then: "sudo -l -U boz" }]], { file: "zoe ALL=(root) /usr/bin/systemctl restart httpd\n", open: "sudo visudo -f /etc/sudoers.d/zoe", care: "`visudo` does not save a rule with a mistake in it. Any other editor would, and then nobody can use sudo any more.", find: "sudo rule allow command sudoers permission delegate without password nopasswd" }),
+      card("visudo-c", "visudo -c", "Checks all sudo files for mistakes.", [["sudo visudo", "the tool for sudo rules"], ["-c", "check only, change nothing"]], [["sudo visudo -c", "Parsed OK is what you want to see."]], { find: "check syntax sudoers test verify error" }),
+      card("sudo-l", "sudo -l -U", "Shows what somebody else may do with sudo.", [["sudo", "what about sudo?"], ["-l", "list the rights"], ["-U USER", "of this user"]], [["sudo -l -U pip", "Good news for everybody.", { code: 1 }]], { find: "what may another user do rights allowed check" }),
+      card("wheel", "wheel", "The group whose members may do everything with sudo.", [["sudo usermod -aG", "add somebody to the group"], ["wheel", "the group for administrators"], ["USER", "who"]], [["sudo usermod -aG wheel ines", "`(ALL) ALL`: a new administrator.", { then: "sudo -l -U ines" }]], { care: "On Ubuntu and Debian this group is called sudo.", find: "admin administrator full rights root group give" })
+    ],
+    steps: ["sudo-list", "sudoers-rule", "visudo-c", "sudo-l", "wheel"]
+  },
+  c4: {
+    cards: [
+      card("chage-l", "chage -l", "Shows when a password expires.", [CHAGE, ["-l", "list what is set"], U], [["sudo chage -l mags", "The second line is the answer most of the time."]], { find: "password expire age when old show expiry" }),
+      card("chage-M", "chage -M", "Makes a password expire after some days.", [CHAGE, ["-M DAYS", "maximum: how many days it may be used"], ["-W DAYS", "warn this many days before the end"], U], [["sudo chage -M 30 -W 5 mags", "Thirty days, and five days of warnings.", { then: "sudo chage -l mags" }]], { care: "Only the password gets old. The account stays open.", find: "password expire maximum days policy warn rotation" }),
+      card("chage-d0", "chage -d 0", "Forces a new password at the next login.", [CHAGE, ["-d 0", "date of the last change: zero. So it counts as much too old"], U], [["sudo chage -d 0 mags", "Mags will be asked for a new one, and cannot skip it.", { then: "sudo chage -l mags | head -n 2" }]], { find: "force change password next login must reset expire now" }),
+      card("chage-E", "chage -E", "Closes an account on a certain day.", [CHAGE, ["-E", "expire: from this day on the account is closed"], ["2026-12-31", "year, month, day"], U], [["sudo chage -E 2026-12-31 zoe", "From that day on, no password and no key opens it.", { then: "sudo chage -l zoe | grep Account" }]], { setup: zoe, care: "`-E -1` takes the date away again.", find: "account close expire end date temporary contractor" }),
+      card("login-defs", "/etc/login.defs", "The settings that every new account starts with.", [["PASS_MAX_DAYS", "days until a password expires. 99999 means never"], ["PASS_WARN_AGE", "warn this many days before"], ["UID_MIN", "the first user number for people"]], [["grep ^PASS /etc/login.defs", "What new accounts get at the moment."]], { file: "PASS_MAX_DAYS   99999\nPASS_WARN_AGE   7\nUID_MIN         1000\n", open: "sudo vim /etc/login.defs", care: "It only counts for accounts that you create from now on. For the others there is `chage`.", find: "default new users password policy all accounts settings" })
+    ],
+    steps: ["chage-l", "chage-M", "chage-d0", "chage-E", "login-defs sed-i"]
+  },
+  c5: {
+    cards: [
+      card("usermod-L", "usermod -L", "Locks the password of a user.", [MOD, ["-L", "lock"], U], [["sudo usermod -L mags", "LK means locked. `usermod -U` would unlock it.", { then: "sudo passwd -S mags" }]], { care: "Only the password is locked. Somebody with an SSH key still gets in.", find: "lock disable block account password stop" }),
+      card("passwd-S", "passwd -S", "Shows the state of a password.", [["sudo passwd", "about a password"], ["-S", "status"], U], [["sudo passwd -S yun", "PS: a password is set. LK would be locked, NP is no password."]], { find: "status password locked check state" }),
+      card("userdel-r", "userdel -r", "Deletes a user together with the home folder.", [["sudo userdel", "delete a user"], ["-r", "remove the home folder and the mailbox too"], U], [["sudo userdel -r zoe", "The account and the folder are gone.", { look: "ls /home" }]], { setup: zoe, care: "No undo. And files outside the home folder stay behind, without an owner.", find: "delete remove user account home person leaves" }),
+      card("nouser", "find -nouser", "Finds files whose owner does not exist any more.", [["find", "search"], ["FOLDER", "where to start"], ["-nouser", "the owner is a number without a name"]], [["find /opt -nouser", "Whoever had the number 1555 is gone. The file is not.", { then: "ls -l /opt/radio" }]], { setup: k => { k.file("/opt/radio/old.cfg", "x\n", { u: 1555 }); k.file("/opt/radio/new.cfg", "x\n"); }, care: "`-nogroup` does the same for groups.", find: "orphan files without owner deleted user left behind" }),
+      card("chown", "chown", "Changes the owner of a file.", [["sudo chown", "change owner"], ["USER", "who gets it"], ["FILE", "which file. You can name several"]], [["sudo chown boz /srv/lamp.txt", "The third column is the owner.", { look: "ls -l /srv/lamp.txt" }]], { setup: k => k.file("/srv/lamp.txt", "x\n"), care: "Only root may give files away, so you always need sudo.", find: "give file to another user belongs ownership" })
+    ],
+    steps: ["usermod-L", "passwd-S", "usermod-s", "userdel-r", "nouser", "chown find-exec"]
+  },
+  "c-boss": {
+    cards: [
+      card("uid-0", "awk '$3 == 0'", "Finds every account with the user number 0. That number is root.", [["awk", "split every line into columns"], ["-F:", "at the colons"], ["'$3 == 0'", "only lines where column 3, the user number, is 0"], ["/etc/passwd", "the list of all users"]], [["awk -F: '$3 == 0' /etc/passwd", "One line is right. A second one means trouble."]], { care: "The system only looks at the number. An account with a harmless name and the number 0 is root.", find: "root uid 0 second root backdoor break-in hacked security" }),
+      card("sudoers-d", "/etc/sudoers.d", "The folder with extra sudo rules, one file each.", [["sudo ls /etc/sudoers.d", "which rule files are there"], ["sudo cat /etc/sudoers.d/NAME", "read one of them"], ["sudo rm /etc/sudoers.d/NAME", "take that rule away"]], [["sudo cat /etc/sudoers.d/backup", "One user, one command. That is how a rule should look.", { first: "sudo ls /etc/sudoers.d" }]], { list: true, setup: k => k.file("/etc/sudoers.d/backup", "boz ALL=(root) /usr/bin/rsync\n", { m: 0o440 }), care: "`ALL ALL=(ALL) NOPASSWD: ALL` means: everybody may do everything, and is not even asked for a password.", find: "sudo rules files folder remove extra rights" }),
+      card("usermod-U", "usermod -U", "Unlocks the password of a user.", [MOD, ["-U", "unlock"], U], [["sudo usermod -U boz", "LK was locked. PS means that the password works again.", { pre: "sudo usermod -L boz", look: "sudo passwd -S boz" }]], { find: "unlock enable account open again cannot log in" })
+    ],
+    steps: ["uid-0", "sed-d", "sudoers-d", "gpasswd-d getent", "usermod-U"]
+  }
+};

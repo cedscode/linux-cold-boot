@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview --open",
     "test": "node --test",
-    "report": "node report.js"
+    "report": "node report.js",
+    "check": "node check.js",
+    "coach": "node coach.js"
   },
   "dependencies": {
     "react": "^18.3.1",

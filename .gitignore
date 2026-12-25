@@ -2,3 +2,5 @@ node_modules
 dist
 progress.json.tmp
 progress.json
+page.json
+plan.json

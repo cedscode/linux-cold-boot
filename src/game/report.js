@@ -132,6 +132,24 @@ function facts(p, { done, rounds, nights, answers }, now) {
   return out;
 }
 
+/** Every line of the page that can change, by name. An open mission stands there with its length. */
+export function pageLines(save, now = Date.now()) {
+  const p = normalize(save), T = topics(p), out = { totals: totals(p, T), next: nextStep(p, now) };
+  for (const t of T) {
+    out[`row:${t.pod.id}`] = row(t); out[`commands:${t.pod.id}`] = counts(p, t);
+    if (t.pod.missions.length) out[`tasks:${t.pod.id}`] = `${t.pod.topic}: ${t.pod.missions.filter(t.isDone).length} of ${t.pod.missions.length}`;
+    for (const m of t.quests) out[`tick:${m.id}`] = t.isDone(m) ? tick(p, m) : `- [ ] ${m.title} (${m.mins} min)`;
+  }
+  return out;
+}
+
+/** What was played after the moment `at`, and one line for each day from `day` on, newest first. */
+export function sinceLast(save, at, day, now = Date.now()) {
+  const p = normalize(save), fresh = news(p, at + 1), all = news(p, new Date(`${day}T00:00`).getTime());
+  const has = Object.values(fresh).some(L => L.length), days = dayLines(all).map(line => ({ day: line.match(/start="([^"]+)"/)[1], line }));
+  return { news: has, days: has ? days : [], facts: facts(p, fresh, now) };
+}
+
 /** `since` is a day like "2026-12-25": the last two sections start there. Without it they start at the beginning. */
 export function report(save, { now = Date.now(), since = null } = {}) {
   const p = normalize(save), T = topics(p), fresh = news(p, since ? new Date(`${since}T00:00`).getTime() : 0), from = since ? `since ${date(new Date(`${since}T00:00`))}` : "so far";

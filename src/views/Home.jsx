@@ -11,6 +11,7 @@ import { ago, best, bossDown, deg, degrees, lastDone, nextRound, nextUp, nextWak
 import { CARDS, prize, unlocked } from "../game/book.js";
 import { ROUND } from "../game/huddle.js";
 import { play } from "../game/sound.js";
+import { Practice } from "../components/Practice.jsx";
 
 export const Saved = ({ sync }) => <span className={`saved ${sync}`}><Icon name="disk" color={sync === "error" ? C.alarm : C.s3} />{{ file: "Saved in progress.json", browser: "Saved in this browser only", error: "Could not write progress.json. The browser has a copy.", loading: "Loading" }[sync]}</span>;
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -26,7 +27,7 @@ function PodPanel({ pod, p, next, go }) {
   </section>;
 }
 
-export function Home({ p, update, go, calm, sync }) {
+export function Home({ p, coach, update, go, calm, sync }) {
   const next = nextUp(p), rerun = roundNow(p), lead = rerun ?? next, spare = nextRound(p), had = unlocked(p).size, nPod = next ? PODS.findIndex(x => x.id === next.pod) : -1, [picked, pick] = useState(nPod < 0 ? PODS.length - 1 : nPod), warm = warmth(p), pod = PODS[picked], due = waiting(p), wake = nextWake(p), last = lastDone(p), half = next && p.at[next.id]?.done.filter(Boolean).length, flock = Object.keys(p.birds).length;
   const pods = useMemo(() => podsLit(p), [p]), birds = useMemo(() => Object.entries(p.birds).sort((a, b) => b[1].at - a[1].at).slice(0, 22).map(([id, b]) => [id, b.known]), [p.birds]);
   const start = () => { play("click"); go(`m/${lead.id}`); }, other = () => { play("click"); update(q => notToday(q)); go(`m/${next.id}`); }; useEffect(() => { const f = e => { if (e.key === "Enter" && lead && (document.activeElement === document.body || !document.activeElement)) { e.preventDefault(); start(); } }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); });
@@ -39,6 +40,7 @@ export function Home({ p, update, go, calm, sync }) {
     </Station>
     <div className="below"><section className="todo" aria-label="What to do">
       {lead ? <button type="button" className="btn main huge" onClick={start}><span className="two"><strong>{rerun ? "Once more" : half ? "Carry on" : "Next"}: {lead.title}</strong><small>{rerun ? old(rerun) : sub + more}</small></span><Key>Enter</Key></button> : <div className="over"><h2>The station is warm.</h2><p>Every mission is done. The huddle and the night shift keep it that way.</p></div>}
+      <Practice p={p} coach={coach} go={go} />
       <div className="pair">
         <button type="button" className="btn plain tile" onClick={() => go("huddle")} disabled={!flock}><Sprite pix={penguin(due[0] ?? "flock", { scarf: !due.length })} scale={2} /><span className="two"><strong>Huddle</strong><small>{!flock ? "Finish a mission first. Penguins hatch there." : due.length ? `${plural(Math.min(ROUND, due.length), "penguin")} ${due.length === 1 ? "wants" : "want"} to know if you remember. About 1 min.` : `Nobody has a question. The next one asks ${ago(wake)}.`}</small></span></button>
         {rerun && next ? <button type="button" className="btn plain tile" onClick={other}><Icon name="next" color={C.lamp} scale={3} /><span className="two"><strong>Something new</strong><small>{next.title}, about {next.mins} min.{more}</small></span></button>

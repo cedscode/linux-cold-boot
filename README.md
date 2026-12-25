@@ -43,6 +43,10 @@ It is saved in `progress.json` in this folder, with a second copy in the browser
 
 `npm run report` prints where you stand: what is finished and unlocked, which commands you still knew two days later, how your rounds from memory went, and what to look at again. It only reads the save file. The same numbers are on the Notion page "Linux Administration Skill".
 
+`npm run check` updates a study page in small steps: it remembers what the page said last time (`page.json`, only on your computer) and prints just the lines that changed.
+
+The home screen has practice for today and for this week. The game picks it from what needed hints or was looked up. `npm run coach` prints the weak spots in a few lines, and `npm run coach -- set` reads a plan with a note, commands to focus on and extra tasks (`plan.json`, only on your computer). The format is at the top of `coach.js`.
+
 Your name on the server is `PLAYER` in `src/game/config.js`.
 
 ## Folders

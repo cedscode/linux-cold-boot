@@ -5,9 +5,10 @@
 import { ALL, EGGS, PODS, byId } from "./missions/index.js";
 import { due, hatch, schedule } from "./huddle.js";
 import { LOOKED, plan, ripe, round } from "./again.js";
+import { blank, join, tidy } from "./drills.js";
 
 export const SETTINGS = { sound: true, volume: 0.5, keys: false, wind: false, motion: "auto", storm: true, teach: true, size: 15, nudge: 20 };
-export const fresh = () => ({ v: 1, started: null, done: {}, at: {}, birds: {}, reps: {}, nights: [], days: [], tested: [], settings: { ...SETTINGS }, stop: null, skip: null });
+export const fresh = () => ({ v: 1, started: null, done: {}, at: {}, birds: {}, reps: {}, nights: [], days: [], tested: [], settings: { ...SETTINGS }, stop: null, skip: null, practice: blank() });
 
 const isObj = x => x && typeof x === "object" && !Array.isArray(x);
 /** Read any saved file safely. Unknown missions and broken values are dropped, never fatal. */
@@ -18,11 +19,11 @@ export function normalize(raw) {
   for (const [id, d] of Object.entries(p.done)) { const r = isObj(raw.reps) ? raw.reps[id] : null; p.reps[id] = isObj(r) && Number.isFinite(r.due) ? { n: +r.n || 0, due: r.due, times: +r.times || 0, ...(r.at && Array.isArray(r.hints) ? { at: +r.at || 0, best: +r.best || 0, hints: r.hints.map(Number) } : {}) } : plan(id, d.at); }
   const eggs = new Set(EGGS.map(e => e.id)); for (const [id, b] of Object.entries(isObj(raw.birds) ? raw.birds : {})) if (eggs.has(id) && isObj(b) && Number.isFinite(b.due)) p.birds[id] = { at: +b.at || 0, n: +b.n || 0, due: b.due, miss: +b.miss || 0, known: !!b.known, ...(b.seen ? { seen: +b.seen } : {}) };
   if (Array.isArray(raw.nights)) p.nights = raw.nights.filter(n => isObj(n) && typeof n.id === "string").slice(-200); if (Array.isArray(raw.days)) p.days = [...new Set(raw.days.filter(d => /^\d{4}-\d\d-\d\d$/.test(d)))].sort(); if (Array.isArray(raw.tested)) p.tested = raw.tested.filter(id => PODS.some(x => x.id === id));
-  if (isObj(raw.settings)) for (const k of Object.keys(SETTINGS)) if (typeof raw.settings[k] === typeof SETTINGS[k]) p.settings[k] = raw.settings[k]; if (isObj(raw.stop) && byId[raw.stop.mission]) p.stop = { mission: raw.stop.mission, at: +raw.stop.at || 0 }; if (/^\d{4}-\d\d-\d\d$/.test(raw.skip)) p.skip = raw.skip; return p;
+  if (isObj(raw.settings)) for (const k of Object.keys(SETTINGS)) if (typeof raw.settings[k] === typeof SETTINGS[k]) p.settings[k] = raw.settings[k]; if (isObj(raw.stop) && byId[raw.stop.mission]) p.stop = { mission: raw.stop.mission, at: +raw.stop.at || 0 }; if (/^\d{4}-\d\d-\d\d$/.test(raw.skip)) p.skip = raw.skip; p.practice = tidy(raw.practice); return p;
 }
 /** Two saved copies (file and browser): keep everything either of them has. */
 export function merge(a, b) {
-  const x = normalize(a), y = normalize(b), [old, now] = (x.saved ?? 0) <= (y.saved ?? 0) ? [x, y] : [y, x], out = { ...now, done: { ...old.done, ...now.done }, birds: { ...old.birds }, reps: { ...old.reps }, days: [...new Set([...old.days, ...now.days])].sort(), tested: [...new Set([...old.tested, ...now.tested])], started: Math.min(old.started ?? Infinity, now.started ?? Infinity) };
+  const x = normalize(a), y = normalize(b), [old, now] = (x.saved ?? 0) <= (y.saved ?? 0) ? [x, y] : [y, x], out = { ...now, practice: join(old.practice, now.practice), done: { ...old.done, ...now.done }, birds: { ...old.birds }, reps: { ...old.reps }, days: [...new Set([...old.days, ...now.days])].sort(), tested: [...new Set([...old.tested, ...now.tested])], started: Math.min(old.started ?? Infinity, now.started ?? Infinity) };
   for (const [id, z] of Object.entries(now.birds)) { const o = old.birds[id]; out.birds[id] = !o || (z.seen ?? z.at) >= (o.seen ?? o.at) ? z : o; } for (const [id, z] of Object.entries(now.reps)) { const o = old.reps[id]; out.reps[id] = !o || (z.at ?? 0) >= (o.at ?? 0) ? z : o; } if (!Number.isFinite(out.started)) out.started = null; const seen = new Set(), N = []; for (const n of [...old.nights, ...now.nights]) if (!seen.has(n.at)) { seen.add(n.at); N.push(n); } out.nights = N.sort((p, q) => p.at - q.at); return out;
 }
 export const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };

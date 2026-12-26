@@ -9,6 +9,7 @@
     "preview": "vite preview --open",
     "test": "node --test",
     "report": "node report.js",
+    "status": "node status.js",
     "check": "node check.js",
     "coach": "node coach.js"
   },

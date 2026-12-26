@@ -43,7 +43,7 @@ export class Tty {
   async effect(name, data) { if (this.dead) return never(); return this.hooks.effect?.(name, data); }
 
   /* ---------- input ---------- */
-  readCommand(prompt, sh, cont = false) { return this.open({ kind: "command", prompt, sh, cont, history: sh?.con?.history ?? [] }); }
+  readCommand(prompt, sh, cont = false) { return this.open({ kind: "command", prompt, sh, cont, history: sh?.con?.history ?? [], before: cont ? this.block : "" }); }
   readLine(prompt = "", { hidden = false } = {}) { return this.open({ kind: "line", prompt, hidden }); }
   open(o) {
     if (this.dead) return never(); this.intr = false;
@@ -54,7 +54,7 @@ export class Tty {
   }
   /** Leave the prompt. The line stays on screen the way it was typed. */
   finish(value, { mark = "", hold = false } = {}) {
-    const i = this.input, shown = i.hidden ? "" : i.text; this.input = null; const line = [...i.head, { t: shown + mark, c: i.kind === "command" ? "cmd" : "" }]; if (hold) this.tail = line; else this.push(line, i.kind === "command" ? "cmd" : ""); this.touch(); i.resolve(value);
+    const i = this.input, shown = i.hidden ? "" : i.text; this.input = null; if (i.kind === "command") this.block = typeof value === "string" ? `${i.before}${value}\n` : ""; /* the lines so far, for a command that takes more than one */ const line = [...i.head, { t: shown + mark, c: i.kind === "command" ? "cmd" : "" }]; if (hold) this.tail = line; else this.push(line, i.kind === "command" ? "cmd" : ""); this.touch(); i.resolve(value);
   }
   paste(t) {
     if (this.dead || !t) return; t = t.replace(/\r\n?/g, "\n"); const S = this.screen; if (S) { if (S.ed) { S.ed.paste(t); this.touch(); } else if (S.ask !== null && S.ask !== undefined) { S.ask += t.split("\n")[0]; this.touch(); } return; }

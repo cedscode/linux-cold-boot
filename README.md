@@ -30,6 +30,7 @@ The machine behaves like RHEL 9 (here it is called Polar Linux 9.6). The notes s
 - **Any way that works counts.** The game looks at the machine, not at which command you typed.
 - **Breaking something else does not count.** If a file, an account or a service got lost on the way, Dash names it. Repair it, or press Rewind.
 - **Forgot a command?** F2 opens the command book next to the terminal. The first time you play a mission, looking something up is free. In a round from memory it counts as help.
+- **What does this word do?** While you type, the panel under the prompt explains every word: the command, each option, each file. An unfinished word shows what it can become, except in rounds from memory, in boss fights and in the night shift.
 - **Stuck?** F1 asks Dash, the penguin. The help comes in four levels: a question, the tool, the option, the answer.
 - **Not in the mood for a round?** "Something new" on the station takes you to the next mission instead. The round waits until tomorrow.
 - **You know most of it already?** Settings, "Explain new commands first", off. Or go straight for the boss of a pod: beating it finishes the whole pod.
